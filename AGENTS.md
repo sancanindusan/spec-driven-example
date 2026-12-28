@@ -13,10 +13,13 @@ Nimbus is a (fictional) B2B marketplace where resellers buy and manage cloud sub
 ## Commands
 - Run tests: `python -m pytest`
 - Run one test file: `python -m pytest tests/test_proration.py`
+- The prototype in `docs/` has no build step. Its logic is in `docs/seatchange.js` and is tested from pytest through Node.js (`tests/jsbridge.py`).
 
 ## Rules
 - Money is integer minor units (cents). Never use `float` for money.
 - Domain logic in `src/seatchange/` is pure: no I/O, no clock access. Dates are passed in.
+- The same holds for `docs/seatchange.js`: no DOM, no clock. `docs/index.html` only reads input and writes the result.
+- `docs/seatchange.js` must give the same results as `src/seatchange/`. If a rule changes, change spec 001, then both implementations; the parity test must pass.
 - Every test references the requirement it verifies (e.g. `REQ-003`) in its name or docstring.
 - Work through the Tasks list in the spec in order. Tick a task only when its tests pass.
 - Keep changes small: one task per commit.

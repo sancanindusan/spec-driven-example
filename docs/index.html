@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Change seats · Nimbus prototype</title>
+<meta name="description" content="Clickable prototype of a reseller's Change seats screen, built from a written spec. Fictional product and data.">
+<style>
+@font-face {
+  font-family: "Schibsted Grotesk";
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("fonts/schibsted-grotesk-latin-wght-normal.woff2") format("woff2");
+}
+
+:root {
+  --bg: #E9EEF0;
+  --surface: #FFFFFF;
+  --ink: #12262F;
+  --muted: #55666F;
+  --line: #C6D1D6;
+  --action: #0A5E63;
+  --elapsed: #D2DADE;
+  --charge: #8A4700;
+  --charge-fill: #F0B863;
+  --credit: #15643A;
+  --credit-fill: #8FD3A9;
+  --stop: #A12B20;
+  --panel: #12262F;
+  --panel-ink: #EAF1F2;
+  --panel-muted: #A9BAC1;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* top bar */
+.topbar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding: 14px clamp(16px, 4vw, 48px); border-bottom: 1px solid var(--line); }
+.brand { font-weight: 800; font-size: 18px; letter-spacing: -0.01em; }
+.brand span { font-weight: 400; color: var(--muted); }
+.flag { font-size: 13px; color: var(--muted); }
+
+main { max-width: 1040px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 48px) 56px; }
+.crumbs { font-size: 14px; color: var(--muted); margin: 0 0 18px; }
+h1 { font-size: clamp(34px, 6vw, 52px); line-height: 1.02; letter-spacing: -0.03em; font-weight: 800; margin: 0 0 10px; }
+.lede { margin: 0 0 28px; max-width: 62ch; color: var(--muted); }
+.lede b { color: var(--ink); font-weight: 600; }
+
+.work { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0; border: 1px solid var(--ink); background: var(--surface); }
+
+/* left: the control */
+.control { padding: 28px clamp(18px, 3vw, 32px) 30px; }
+.control label { display: block; font-weight: 600; margin-bottom: 10px; }
+.stepper { display: flex; align-items: stretch; gap: 8px; max-width: 320px; }
+.stepper button { width: 56px; border: 1px solid var(--ink); background: var(--surface); border-radius: 6px; font-size: 26px; line-height: 1; cursor: pointer; }
+.stepper button:hover:not(:disabled) { background: var(--bg); }
+.stepper button:disabled { border-color: var(--line); color: var(--line); cursor: not-allowed; }
+.stepper input { flex: 1 1 0; width: 0; min-width: 0; height: 68px; border: 1px solid var(--ink); border-radius: 6px; text-align: center; font-size: 38px; font-weight: 700; letter-spacing: -0.02em; background: var(--surface); }
+.stepper input:disabled { background: var(--bg); color: var(--muted); border-color: var(--line); }
+.hint { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+
+/* the billing cycle: proration made visible */
+.cycle { margin: 34px 0 0; }
+.cycle h2 { font-size: 16px; font-weight: 600; margin: 0 0 12px; }
+.bar { position: relative; display: flex; height: 34px; border: 1px solid var(--ink); }
+.bar .elapsed { background: var(--elapsed); flex: 0 0 var(--elapsed-share, 50%); }
+.bar .left { flex: 1; background:
+  repeating-linear-gradient(135deg, transparent 0 7px, rgba(18, 38, 47, 0.10) 7px 8px), var(--surface); transition: background-color 160ms ease; }
+.bar[data-state="charge"] .left { background-color: var(--charge-fill); }
+.bar[data-state="credit"] .left { background-color: var(--credit-fill); }
+.bar[data-state="scheduled"] .left { background-color: var(--elapsed); }
+.bar .today { position: absolute; top: -7px; bottom: -7px; left: var(--elapsed-share, 50%); width: 3px; margin-left: -1.5px; background: var(--ink); }
+.scale { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.cycle-note { margin: 12px 0 0; font-size: 15px; min-height: 2.9em; }
+.cycle-note b { font-weight: 700; }
+
+/* right: the outcome */
+.outcome { background: var(--panel); color: var(--panel-ink); padding: 28px clamp(18px, 3vw, 32px) 30px; display: flex; flex-direction: column; }
+.outcome h2 { font-size: 16px; font-weight: 600; margin: 0 0 18px; color: var(--panel-muted); }
+.headline { font-size: clamp(26px, 3.6vw, 34px); line-height: 1.1; letter-spacing: -0.02em; font-weight: 800; margin: 0 0 12px; }
+.outcome[data-state="charge"] .headline { color: var(--charge-fill); }
+.outcome[data-state="credit"] .headline { color: var(--credit-fill); }
+.outcome[data-state="blocked"] .headline, .outcome[data-state="invalid"] .headline, .outcome[data-state="inactive"] .headline { color: #FFB8AA; font-size: 24px; }
+.outcome[data-state="idle"] .headline { color: var(--panel-muted); font-weight: 400; font-size: 20px; letter-spacing: 0; line-height: 1.35; }
+.lines { margin: 0; padding: 0; list-style: none; }
+.lines li { padding: 10px 0; border-top: 1px solid rgba(234, 241, 242, 0.18); }
+.lines li:empty { display: none; }
+.spacer { flex: 1; min-height: 20px; }
+.confirm { width: 100%; height: 54px; border: 0; border-radius: 6px; background: var(--panel-ink); color: var(--panel); font-weight: 700; font-size: 17px; cursor: pointer; }
+.confirm:hover:not(:disabled) { background: #fff; }
+.confirm:disabled { background: transparent; color: var(--panel-muted); border: 1px solid rgba(234, 241, 242, 0.3); cursor: not-allowed; }
+.status { margin: 14px 0 0; min-height: 1.45em; font-size: 15px; color: var(--panel-ink); }
+
+/* history */
+.history { margin-top: 36px; }
+.history h2 { font-size: 20px; letter-spacing: -0.01em; margin: 0 0 8px; }
+.history ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.history li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.history .amount { font-weight: 700; white-space: nowrap; }
+.history .amount.charge { color: var(--charge); }
+.history .amount.credit { color: var(--credit); }
+.history .none { color: var(--muted); }
+
+/* prototype controls: visibly outside the product */
+.proto { margin-top: 48px; padding: 20px clamp(16px, 3vw, 28px) 22px; border: 2px dashed var(--muted); }
+.proto h2 { font-size: 16px; margin: 0 0 4px; }
+.proto > p { margin: 0 0 16px; font-size: 14px; color: var(--muted); max-width: 70ch; }
+.proto fieldset { border: 0; margin: 0 0 16px; padding: 0; }
+.proto legend, .proto .lab { padding: 0; font-weight: 600; font-size: 14px; margin-bottom: 8px; display: block; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choices label { cursor: pointer; }
+.choices input { position: absolute; opacity: 0; }
+.choices span { display: block; padding: 8px 14px; border: 1px solid var(--ink); border-radius: 6px; background: var(--surface); font-size: 15px; }
+.choices input:checked + span { background: var(--ink); color: #fff; }
+.choices input:focus-visible + span { outline: 3px solid var(--action); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.row input[type="range"] { width: min(320px, 100%); accent-color: var(--action); }
+.plain { padding: 8px 14px; border: 1px solid var(--ink); border-radius: 6px; background: var(--surface); cursor: pointer; font-size: 15px; }
+.plain:disabled { border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+.proto .links { margin: 18px 0 0; font-size: 14px; }
+.proto a { color: var(--action); }
+
+@media (max-width: 760px) {
+  .work { grid-template-columns: minmax(0, 1fr); }
+  .stepper { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar .left { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">Nimbus <span>Partner Console</span></div>
+  <div class="flag">Prototype with sample data</div>
+</header>
+
+<main>
+  <p class="crumbs" id="crumbs"></p>
+  <h1>Change seats</h1>
+  <p class="lede" id="lede"></p>
+
+  <div class="work">
+    <section class="control" aria-labelledby="seats-label">
+      <label id="seats-label" for="seats">Seats</label>
+      <div class="stepper">
+        <button type="button" id="minus" aria-label="Remove one seat">−</button>
+        <input id="seats" type="text" inputmode="numeric" autocomplete="off" aria-describedby="seats-hint">
+        <button type="button" id="plus" aria-label="Add one seat">+</button>
+      </div>
+      <p class="hint" id="seats-hint"></p>
+
+      <div class="cycle">
+        <h2>This billing cycle</h2>
+        <div class="bar" id="bar" role="img" aria-label="">
+          <div class="elapsed"></div>
+          <div class="left"></div>
+          <div class="today"></div>
+        </div>
+        <div class="scale"><span id="scale-start"></span><span id="scale-end"></span></div>
+        <p class="cycle-note" id="cycle-note"></p>
+      </div>
+    </section>
+
+    <section class="outcome" id="outcome" data-state="idle" aria-labelledby="outcome-title">
+      <h2 id="outcome-title">Before you confirm</h2>
+      <div aria-live="polite">
+        <p class="headline" id="headline"></p>
+        <ul class="lines">
+          <li id="detail"></li>
+          <li id="calc"></li>
+          <li id="renewal"></li>
+        </ul>
+      </div>
+      <div class="spacer"></div>
+      <button type="button" class="confirm" id="confirm" disabled>Confirm change</button>
+      <p class="status" id="status" role="status"></p>
+    </section>
+  </div>
+
+  <section class="history" aria-labelledby="history-title">
+    <h2 id="history-title">Seat changes this cycle</h2>
+    <ol id="history"></ol>
+  </section>
+
+  <aside class="proto" aria-labelledby="proto-title">
+    <h2 id="proto-title">Prototype controls</h2>
+    <p>These are not part of the product. They load sample subscriptions and move the date, so every state of the screen can be tried. Everything here is fictional.</p>
+
+    <fieldset>
+      <legend>Sample subscription</legend>
+      <div class="choices" id="scenarios"></div>
+    </fieldset>
+
+    <div class="row">
+      <div>
+        <label class="lab" for="day">Today is <span id="day-label"></span></label>
+        <input type="range" id="day" min="1" max="30" step="1">
+      </div>
+      <button type="button" class="plain" id="resend" disabled>Send the last request again</button>
+    </div>
+
+    <p class="links">Built from a written spec:
+      <a href="https://github.com/sancanindusan/spec-driven-example/blob/main/specs/002-change-seats-screen/spec.md">this screen</a> and
+      <a href="https://github.com/sancanindusan/spec-driven-example/blob/main/specs/001-seat-change-proration/spec.md">the billing rules behind it</a>.
+    </p>
+  </aside>
+</main>
+
+<script src="seatchange.js"></script>
+<script>
+(function () {
+  "use strict";
+  var S = window.SeatChange;
+  var CYCLE = { start: "2026-06-01", end: "2026-07-01" };
+
+  /* Sample data for the prototype controls. Fictional vendors and customer. */
+  var SCENARIOS = [
+    { key: "credit", label: "Plan that refunds", product: "Kestrel Mail Pro", status: "ACTIVE", seats: 10,
+      plan: { unitPriceMinor: 1000, currency: "EUR", minSeats: 1, maxSeats: null, decreasePolicy: "CREDIT" } },
+    { key: "term", label: "Plan with no refund", product: "Harbor Backup", status: "ACTIVE", seats: 10,
+      plan: { unitPriceMinor: 650, currency: "EUR", minSeats: 1, maxSeats: null, decreasePolicy: "END_OF_TERM" } },
+    { key: "limits", label: "Plan with seat limits", product: "Lumen Shield", status: "ACTIVE", seats: 10,
+      plan: { unitPriceMinor: 420, currency: "EUR", minSeats: 5, maxSeats: 20, decreasePolicy: "CREDIT" } },
+    { key: "suspended", label: "Suspended subscription", product: "Kestrel Mail Pro", status: "SUSPENDED", seats: 10,
+      plan: { unitPriceMinor: 1000, currency: "EUR", minSeats: 1, maxSeats: null, decreasePolicy: "CREDIT" } }
+  ];
+  var CUSTOMER = "Brightside Dental";
+
+  var el = function (id) { return document.getElementById(id); };
+  var input = el("seats"), outcome = el("outcome"), bar = el("bar");
+  var state = { scenario: null, service: null, today: "2026-06-16", counter: 0, last: null, history: [] };
+
+  function iso(day) { return "2026-06-" + (day < 10 ? "0" + day : day); }
+
+  function load(scenario) {
+    state.scenario = scenario;
+    state.service = S.createService({
+      id: "sub-" + scenario.key, plan: scenario.plan, seats: scenario.seats, status: scenario.status,
+      cycleStart: CYCLE.start, cycleEnd: CYCLE.end, scheduledSeats: null
+    });
+    state.history = [];
+    state.last = null;
+    input.value = String(scenario.seats);
+    el("status").textContent = "";
+    render();
+  }
+
+  function renderFrame(sub) {
+    var plan = sub.plan, sc = state.scenario;
+    var price = S.formatMoney(plan.unitPriceMinor, plan.currency);
+    el("crumbs").textContent = "Subscriptions / " + CUSTOMER + " / " + sc.product;
+    var seatsNow = sub.seats + (sub.seats === 1 ? " seat" : " seats");
+    var scheduled = sub.scheduledSeats == null ? "" :
+      ", " + sub.scheduledSeats + " from " + S.formatDate(sub.cycleEnd);
+    el("lede").innerHTML = "";
+    var lede = el("lede");
+    var b = document.createElement("b");
+    b.textContent = sc.product;
+    lede.appendChild(b);
+    lede.appendChild(document.createTextNode(" for " + CUSTOMER + ". " + seatsNow + " now" + scheduled +
+      ". " + price + " per seat per month. Renews " + S.formatDate(sub.cycleEnd) + "."));
+
+    var limits = plan.maxSeats == null
+      ? "This plan needs at least " + plan.minSeats + (plan.minSeats === 1 ? " seat." : " seats.")
+      : "This plan allows " + plan.minSeats + " to " + plan.maxSeats + " seats.";
+    el("seats-hint").textContent = "Currently " + seatsNow + ". " + limits;
+
+    var total = S.daysBetween(sub.cycleStart, sub.cycleEnd);
+    var left = S.daysBetween(state.today, sub.cycleEnd);
+    bar.style.setProperty("--elapsed-share", ((total - left) / total * 100) + "%");
+    bar.setAttribute("aria-label", left + " of " + total + " days left in this billing cycle");
+    el("scale-start").textContent = "Started " + S.formatDate(sub.cycleStart);
+    el("scale-end").textContent = "Renews " + S.formatDate(sub.cycleEnd);
+    return { total: total, left: left };
+  }
+
+  function cycleNote(view, days) {
+    var note = el("cycle-note");
+    note.textContent = "";
+    var lead = document.createElement("b");
+    lead.textContent = days.left + " of " + days.total + " days left.";
+    note.appendChild(lead);
+    var tail = "";
+    if (view.state === "charge") tail = " Added seats are billed for these " + days.left + " days only.";
+    else if (view.state === "credit") tail = " Removed seats are credited for these " + days.left + " days.";
+    else if (view.state === "scheduled") tail = " Removed seats stay billed for these " + days.left + " days.";
+    else tail = " A change today is billed for the days that are left.";
+    note.appendChild(document.createTextNode(tail));
+  }
+
+  function render() {
+    var sub = state.service.subscription();
+    var days = renderFrame(sub);
+    var view = S.describeChange(sub, input.value, state.today);
+
+    outcome.dataset.state = view.state;
+    bar.dataset.state = view.state;
+    el("headline").textContent = view.state === "idle"
+      ? "Change the number of seats to see what it costs."
+      : view.headline;
+    el("detail").textContent = view.detail;
+    el("calc").textContent = view.calc;
+    el("renewal").textContent = view.renewal;
+    cycleNote(view, days);
+
+    var inactive = view.state === "inactive";
+    input.disabled = inactive;
+    el("plus").disabled = inactive;
+    var parsed = S.parseSeats(input.value);
+    el("minus").disabled = inactive || parsed === 0;
+    input.setAttribute("aria-invalid", view.state === "invalid" || view.state === "blocked" ? "true" : "false");
+
+    var confirm = el("confirm");
+    confirm.textContent = view.confirmLabel;
+    confirm.disabled = !view.canConfirm;
+
+    el("day").value = String(parseInt(state.today.slice(8), 10));
+    el("day-label").textContent = S.formatDate(state.today);
+    el("resend").disabled = state.last === null;
+    renderHistory(sub);
+    return view;
+  }
+
+  function renderHistory(sub) {
+    var list = el("history");
+    list.textContent = "";
+    if (state.history.length === 0) {
+      var none = document.createElement("li");
+      none.className = "none";
+      none.textContent = "No seat changes yet.";
+      list.appendChild(none);
+      return;
+    }
+    state.history.forEach(function (h) {
+      var li = document.createElement("li");
+      var what = document.createElement("span");
+      what.textContent = h.text;
+      var amount = document.createElement("span");
+      amount.className = "amount " + h.kind;
+      amount.textContent = h.amount;
+      li.appendChild(what);
+      li.appendChild(amount);
+      list.appendChild(li);
+    });
+  }
+
+  function confirmChange() {
+    var before = state.service.subscription();
+    var view = S.describeChange(before, input.value, state.today);
+    if (!view.canConfirm) return;
+    state.counter += 1;
+    var request = { requestId: "req-" + state.counter, subscriptionId: before.id,
+                    requestedSeats: view.requestedSeats, effectiveDate: state.today };
+    var out = state.service.changeSeats(request);
+    state.last = request;
+    var r = out.result, cur = before.plan.currency, when = S.formatDate(state.today);
+    var message, entry;
+    if (view.state === "scheduled") {
+      message = "Change scheduled. " + r.seatsNextCycle + " seats from " + S.formatDate(before.cycleEnd) + ".";
+      entry = { text: when + ": " + before.seats + " to " + r.seatsNextCycle + " seats, from " +
+                S.formatDate(before.cycleEnd), amount: "No charge", kind: "" };
+    } else if (r.amountMinor >= 0) {
+      message = "Seats changed to " + r.seatsNow + ". " + S.formatMoney(r.amountMinor, cur) +
+                " will be added to your next invoice.";
+      entry = { text: when + ": " + before.seats + " to " + r.seatsNow + " seats",
+                amount: "Charge " + S.formatMoney(r.amountMinor, cur), kind: "charge" };
+    } else {
+      message = "Seats changed to " + r.seatsNow + ". A credit of " + S.formatMoney(r.amountMinor, cur) +
+                " will appear on your next invoice.";
+      entry = { text: when + ": " + before.seats + " to " + r.seatsNow + " seats",
+                amount: "Credit " + S.formatMoney(r.amountMinor, cur), kind: "credit" };
+    }
+    state.history.unshift(entry);
+    input.value = String(state.service.subscription().seats);
+    render();
+    el("status").textContent = message;
+  }
+
+  function resend() {
+    if (!state.last) return;
+    var out = state.service.changeSeats(state.last);
+    render();
+    el("status").textContent = out.replayed
+      ? "That request was already processed. Nothing was charged a second time."
+      : "Request processed.";
+  }
+
+  function step(by) {
+    var n = S.parseSeats(input.value);
+    if (n === null) n = state.service.subscription().seats;
+    input.value = String(Math.max(0, n + by));
+    el("status").textContent = "";
+    render();
+  }
+
+  /* wiring */
+  var holder = el("scenarios");
+  SCENARIOS.forEach(function (sc, i) {
+    var label = document.createElement("label");
+    var radio = document.createElement("input");
+    radio.type = "radio"; radio.name = "scenario"; radio.value = sc.key; radio.checked = i === 0;
+    radio.addEventListener("change", function () { load(sc); });
+    var text = document.createElement("span");
+    text.textContent = sc.label;
+    label.appendChild(radio); label.appendChild(text);
+    holder.appendChild(label);
+  });
+  input.addEventListener("input", function () { el("status").textContent = ""; render(); });
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowUp") { e.preventDefault(); step(1); }
+    if (e.key === "ArrowDown") { e.preventDefault(); step(-1); }
+    if (e.key === "Enter") { e.preventDefault(); confirmChange(); }
+  });
+  el("plus").addEventListener("click", function () { step(1); });
+  el("minus").addEventListener("click", function () { step(-1); });
+  el("confirm").addEventListener("click", confirmChange);
+  el("resend").addEventListener("click", resend);
+  el("day").addEventListener("input", function (e) {
+    state.today = iso(parseInt(e.target.value, 10));
+    el("status").textContent = "";
+    render();
+  });
+
+  load(SCENARIOS[0]);
+})();
+</script>
+</body>
+</html>

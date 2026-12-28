@@ -181,5 +181,5 @@ createService(subscription) -> { changeSeats(request), subscription() }  // REQ-
 
 - [x] T1 Port the spec 001 rules to JavaScript, with a parity test against Python *(REQ-101)*
 - [x] T2 Screen logic with tests: `describeChange`, money formatting, idempotent confirm *(REQ-102 to REQ-110)*
-- [ ] T3 The screen: seat control, billing-cycle bar, live outcome, confirm, prototype controls
+- [x] T3 The screen: seat control, billing-cycle bar, live outcome, confirm, prototype controls
 - [ ] T4 Traceability check covers every spec; README

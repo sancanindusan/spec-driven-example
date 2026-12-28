@@ -133,3 +133,53 @@ AND the subscription has 13 seats and one charge
 - Resellers think in "seats" and "renewal date", not in "proration" or "policy". If user testing shows otherwise, the wording in REQ-106 and REQ-107 changes.
 - Showing the calculation builds trust and is not noise. If testing shows resellers ignore it, REQ-106 drops the calculation line.
 - One currency per subscription. If a reseller is billed in a different currency than the plan, REQ-110 changes.
+
+## Solution
+
+### High-level solution
+*Audience: architects, tech leads, reviewers.*
+
+Three parts, each smaller than the one before:
+1. `docs/seatchange.js`: the rules of spec 001 in JavaScript. Pure functions, integer arithmetic, no DOM.
+2. `describeChange` in the same file: turns a subscription, an entered value and today's date into what the screen should say (state, texts, whether confirming is possible). Also pure, so every screen state is tested without a browser.
+3. `docs/index.html`: reads the input, calls `describeChange`, writes the result into the page.
+
+| Decision | Chosen | Rejected | Why |
+|---|---|---|---|
+| Where the rules run | In the browser, ported from Python | A backend the prototype calls | A prototype must open from a link with nothing to install |
+| Keeping two implementations equal | A parity test runs both on the same inputs | Trust and review | Billing rules drift silently |
+| Screen logic | A pure function that returns texts and flags | Logic inside event handlers | Every row of the screen-states table becomes a test |
+| Framework | None | React, Vue | One screen; a framework would be most of the code |
+| Dates | ISO strings, day arithmetic in UTC | Local `Date` objects | Local time zones shift a date by a day |
+
+### Low-level solution
+*Audience: engineers and coding agents implementing the feature.*
+
+**Contract**
+
+```
+plan           unitPriceMinor:int, currency:str, minSeats:int,
+               maxSeats:int|null, decreasePolicy: "CREDIT"|"END_OF_TERM"
+subscription   id, plan, seats:int, status, cycleStart:"YYYY-MM-DD",
+               cycleEnd:"YYYY-MM-DD", scheduledSeats:int|null
+request        requestId, subscriptionId, requestedSeats:int, effectiveDate
+result         accepted, reason|null, amountMinor:int, currency,
+               seatsNow:int, seatsNextCycle:int|null
+view           state: "idle"|"invalid"|"blocked"|"inactive"|"charge"|"credit"|"scheduled",
+               canConfirm:bool, confirmLabel, headline, detail, calc, renewal,
+               amountMinor:int, requestedSeats:int|null
+```
+
+```js
+evaluateSeatChange(subscription, request) -> result      // spec 001, pure
+describeChange(subscription, enteredText, today) -> view  // this spec, pure
+formatMoney(amountMinor, currency) -> string              // REQ-110
+createService(subscription) -> { changeSeats(request), subscription() }  // REQ-109
+```
+
+**Tasks**
+
+- [ ] T1 Port the spec 001 rules to JavaScript, with a parity test against Python *(REQ-101)*
+- [ ] T2 Screen logic with tests: `describeChange`, money formatting, idempotent confirm *(REQ-102 to REQ-110)*
+- [ ] T3 The screen: seat control, billing-cycle bar, live outcome, confirm, prototype controls
+- [ ] T4 Traceability check covers every spec; README
